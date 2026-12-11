@@ -58,12 +58,17 @@ All settings live in `configs/`:
 | `character_config.yaml` | Personality presets (tsundere, kuudere, default) |
 | `presets/` | Detailed personality profile files |
 
-`memory.vault_path` in `bot_config.yaml` is an explicit, absolute path for the
-Markdown long-term memory vault. It has no default; leave it empty to keep
-Markdown memory unavailable. At startup Kuro initializes only the configured
-vault and the effective single user identity. If the path is missing, invalid,
-or unavailable, chat continues and the server health response reports long-term
-memory as unavailable. During each turn Kuro retrieves a small, bounded set of
+For a machine-local Markdown long-term memory vault, set the
+`KURO_MEMORY_VAULT_PATH` environment variable to an absolute path before
+starting Kuro. A nonblank environment value takes precedence over the existing
+`memory.vault_path` YAML setting. If the variable is absent or blank, the YAML
+setting remains the fallback. A nonblank invalid override does not fall back;
+Markdown memory is unavailable for that run. Keep the private vault path in
+local environment configuration only; never commit it in `bot_config.yaml` or
+any other tracked file. If neither source provides a valid path, chat continues
+and the server health response reports long-term memory as unavailable.
+
+During each turn Kuro retrieves a small, bounded set of
 relevant active facts, preferences, and experiences and adds them to the model
 context. When the vault is available, Kuro also automatically asks the
 configured `llm.extraction_model` to identify durable, explicitly stated,
