@@ -24,6 +24,46 @@ Tracked YAML settings are in `configs/`:
 - `vtube_config.yaml`: VTube Studio and Kuro API endpoints, expression hotkeys, model ID, and idle actions.
 - `character_config.yaml` and `presets/`: character configuration/preset data.
 
+### Versioned character profiles (Milestone 8.1)
+
+`server/character_profiles.py` validates profile YAML without connecting to the
+conversation engine. It is a configuration foundation only: Kuro does not yet
+load these profiles into prompts, pin profile versions to sessions, assess or
+persist emotion from them, or route them to TTS/avatar systems. `identity.background`
+is a bounded authored description; `identity.facts` remains a separate list of
+discrete facts.
+
+`configs/character_config_v1.example.yaml` demonstrates the version-1 global
+selector, and `configs/presets/neutral_example.yaml` is a structural example
+with empty authored fields. The existing `configs/character_config.yaml` is
+left in its legacy format. A global document without `schema_version` uses the
+legacy/no-profile compatibility result; `active_profile: null` also means no
+profile is selected. The loader can validate a versioned selector when called
+with its path, but no application runtime calls it in Milestone 8.1. Editing or
+copying the example does not activate a profile; runtime activation is later
+Milestone 8.2 work.
+
+The global selector requires schema version 1, a relative profile directory,
+strict error policies, and an emotion persistence declaration (`none`,
+`session`, or `user_global`). A profile requires schema version 1, a safe ID,
+positive profile version, and display name. Identity/personality/prompt fields
+are optional authored data; no traits or lore are supplied by code. Unknown
+keys and duplicate YAML keys are errors. IDs are lowercase letters, digits,
+hyphens, and underscores, up to 64 characters. Profile directories use
+slash-separated relative path segments. Profile roots and selected YAML
+files are canonicalized and confined; absolute paths, traversal, symlink
+escapes, non-YAML targets, and mismatched document IDs are rejected.
+
+Limits are 32 KiB per global file, 128 KiB per profile file, 128 characters
+for `display_name`, 4,096 characters per ordinary string, 8,192 for
+`prompt.instructions`, 64 items per list, 512 characters per list item, and
+16,384 total profile text characters. Personality
+assessment fields, when present, must be finite numeric values from 0 through
+1; booleans are not numbers for this schema. These are validation bounds, not
+a prompt-rendering guarantee. No profile prompt is rendered in Milestone 8.1.
+The legacy configuration and existing preset documents are not migrated or
+rewritten by this milestone.
+
 The engine expects local MySQL settings at `configs/database_config.yaml`; this path is Git-ignored and the repository has no tracked sample/template. Configure it only from a trusted source. The exact database bootstrap and credential setup need project-owner documentation. If the database is unavailable, the engine currently logs a warning and continues without persistence.
 
 `llm.summarization_model` is an optional model setting for per-session conversation summaries. It is independent of `llm.extraction_model` when explicitly set. For older configuration files, it defaults to `llm.extraction_model`, then `llm.model`; personal-information extraction continues to use `llm.extraction_model`. Session summaries are stored in MySQL by session ID and are loaded only for that session. Summary failures do not prevent an ordinary conversation turn.

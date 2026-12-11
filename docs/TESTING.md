@@ -2,6 +2,21 @@
 
 ## Default service-free suite
 
+Character profile schema tests use temporary YAML files and do not import the
+engine or initialize a database, model, GPU, audio device, or external service:
+
+```bash
+python -m pytest tests/test_character_profiles.py -q
+```
+
+They cover versioned global/profile validation, duplicate keys, malformed YAML
+and UTF-8, type and size bounds including bounded reads, display-name and
+profile-ID boundaries, identity background versus discrete facts, selection by
+ID, legacy/no-profile behavior, invalid selector paths, ID mismatch, and
+canonical path traversal/symlink containment. Symlink cases
+skip with an explicit reason when the operating system does not permit creating
+the required link.
+
 The Markdown storage unit tests can also be run directly:
 
 ```bash
