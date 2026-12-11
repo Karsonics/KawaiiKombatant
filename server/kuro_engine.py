@@ -652,14 +652,19 @@ class KuroEngine:
             # Memory extraction or storage is optional; don't interrupt a turn.
             logger.warning("Long-term Markdown memory capture failed")
 
-    def process_message(self, user_input: str, session_id: str, sentence_callback=None) -> dict:
+    def process_message(
+        self, user_input: str, session_id: str, sentence_callback=None, speech_callback=None
+    ) -> dict:
         with self._session_operation_lock(session_id):
             return self._process_message_turn(
-                user_input, session_id, sentence_callback=sentence_callback
+                user_input,
+                session_id,
+                sentence_callback=sentence_callback,
+                speech_callback=speech_callback,
             )
 
     def _process_message_turn(
-        self, user_input: str, session_id: str, sentence_callback=None
+        self, user_input: str, session_id: str, sentence_callback=None, speech_callback=None
     ) -> dict:
         if not self.dry_run:
             self.storage.add_message(
@@ -741,8 +746,14 @@ class KuroEngine:
                     if self.tts_enabled:
                         try:
                             with self._tts_lock:
+                                if speech_callback:
+                                    speech_callback("start")
                                 speak(cleaned, mood=mood)
+                                if speech_callback:
+                                    speech_callback("end")
                         except Exception as e:
+                            if speech_callback:
+                                speech_callback("error")
                             logger.error("TTS error: %s", e)
                     kuro_reply_parts.append(cleaned)
                     if sentence_callback:

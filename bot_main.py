@@ -252,13 +252,21 @@ async def run_ws(host: str = "localhost", port: int = 8765) -> None:
 
 
 async def run_voice(
-    host: str = "localhost", port: int = 8765, model: str = "base"
+    host: str = "localhost",
+    port: int = 8765,
+    model: str = "base",
+    ptt_key: str = "space",
+    mic_device=None,
+    max_recording_seconds: float = 60.0,
 ) -> None:
     from voice.voice_client import VoiceClient
 
     client = VoiceClient(
         ws_url=f"ws://{host}:{port}/ws",
         model_size=model,
+        ptt_key=ptt_key,
+        mic_device=mic_device,
+        max_recording_seconds=max_recording_seconds,
     )
     await client.run()
 
@@ -308,7 +316,19 @@ def main() -> None:
     elif _has_flag("--voice"):
         host, port = _parse_host_port()
         model = _parse_arg("--model", "base")
-        asyncio.run(run_voice(host, port, model))
+        if _has_flag("--list-devices"):
+            from voice.mic import MicRecorder
+
+            MicRecorder.list_devices()
+            return
+        from voice.voice_client import parse_audio_device
+
+        ptt_key = _parse_arg("--ptt-key", "space")
+        mic_device = parse_audio_device(_parse_arg("--mic-device"))
+        max_recording_seconds = float(_parse_arg("--max-recording-seconds", "60"))
+        asyncio.run(
+            run_voice(host, port, model, ptt_key, mic_device, max_recording_seconds)
+        )
 
     elif _has_flag("--ws"):
         host, port = _parse_host_port()

@@ -46,5 +46,5 @@ class WhisperTranscriber:
         )
         text = result.get("text", "").strip()
         if text:
-            logger.info("ASR: %s", text[:80])
+            logger.info("ASR transcription completed (%d characters)", len(text))
         return text

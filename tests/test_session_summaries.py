@@ -356,6 +356,46 @@ def test_markdown_retrieval_failure_does_not_block_chat():
     assert result["text"] == "Kuro reply."
 
 
+def test_tts_lifecycle_callback_brackets_server_side_speech(monkeypatch):
+    import server.kuro_engine as kuro_engine_module
+
+    engine = make_engine()
+    engine.tts_enabled = True
+    engine._tts_lock = threading.RLock()
+    spoken = []
+    monkeypatch.setattr(
+        kuro_engine_module,
+        "speak",
+        lambda text, mood=None: spoken.append((text, mood)),
+    )
+    events = []
+
+    result = engine.process_message("hello", "speech-session", speech_callback=events.append)
+
+    assert result["text"] == "Kuro reply."
+    assert spoken and spoken[0][0] == "Kuro reply."
+    assert events == ["start", "end"]
+
+
+def test_tts_lifecycle_callback_reports_backend_failure(monkeypatch):
+    import server.kuro_engine as kuro_engine_module
+
+    engine = make_engine()
+    engine.tts_enabled = True
+    engine._tts_lock = threading.RLock()
+
+    def fail_speech(*_args, **_kwargs):
+        raise RuntimeError("synthetic backend failure")
+
+    monkeypatch.setattr(kuro_engine_module, "speak", fail_speech)
+    events = []
+
+    result = engine.process_message("hello", "speech-session", speech_callback=events.append)
+
+    assert result["text"] == "Kuro reply."
+    assert events == ["start", "error"]
+
+
 def test_summary_failure_does_not_prevent_chat_or_change_user_preferences():
     engine = make_engine(provider=FakeProvider(fail=True))
     engine.config["chat"]["summarization_threshold"] = 1

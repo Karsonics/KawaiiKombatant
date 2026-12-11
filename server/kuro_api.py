@@ -47,6 +47,9 @@ async def _process_with_streaming(
     def on_sentence(s: str) -> None:
         loop.call_soon_threadsafe(queue.put_nowait, ("sentence", s))
 
+    def on_speech(event: str) -> None:
+        loop.call_soon_threadsafe(queue.put_nowait, ("speech", event))
+
     def on_done(fut) -> None:
         try:
             result = fut.result()
@@ -56,7 +59,12 @@ async def _process_with_streaming(
 
     fut = loop.run_in_executor(
         None,
-        lambda: engine.process_message(user_input, session_id, sentence_callback=on_sentence),
+        lambda: engine.process_message(
+            user_input,
+            session_id,
+            sentence_callback=on_sentence,
+            speech_callback=on_speech,
+        ),
     )
     fut.add_done_callback(on_done)
     return await fut
@@ -94,6 +102,14 @@ async def websocket_endpoint(ws: WebSocket) -> None:
                         typ, payload = await queue.get()
                         if typ == "sentence":
                             await ws.send_json({"type": "chunk", "data": payload})
+                        elif typ == "speech":
+                            event_type = {
+                                "start": "speech_start",
+                                "end": "speech_end",
+                                "error": "speech_error",
+                            }.get(payload)
+                            if event_type:
+                                await ws.send_json({"type": event_type})
                         elif typ == "result":
                             result = payload
                             break
