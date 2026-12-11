@@ -1,0 +1,10 @@
+# Optional version-1 profile selector example.
+# Milestone 8.1 validates this format but does not connect it to chat prompts.
+schema_version: 1
+active_profile: neutral_example
+profile_directory: presets
+validation:
+  unknown_fields: error
+  invalid_active_profile: error
+emotion:
+  persistence: none
