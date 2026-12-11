@@ -103,15 +103,22 @@ retry loops or background workers.
 
 ### Markdown long-term memory
 
-Set `memory.vault_path` in `configs/bot_config.yaml` to an explicit absolute
-path before enabling the Markdown vault. No default or fallback path is used.
-At startup Kuro initializes the configured vault and its one
-effective `chat.user_id`; if the setting is omitted, the existing
-`default_user` fallback is used. Explicitly supplied invalid user IDs fail
-configuration validation. If the vault path is absent, blank, relative, or
-inaccessible, chat starts in degraded mode and reports that long-term Markdown
-memory is unavailable without including the configured path in the status. The
-server health response includes `long_term_memory` status.
+For a machine-local Markdown vault path, set the `KURO_MEMORY_VAULT_PATH`
+environment variable to an absolute path before starting Kuro. In PowerShell,
+for example, set `$env:KURO_MEMORY_VAULT_PATH` in the same session that launches
+the application. A nonblank environment value takes precedence over the legacy
+`memory.vault_path` setting; an absent or blank variable uses that setting for
+backward compatibility. A nonblank invalid override does not fall back to the
+legacy setting. No default personal-memory path is used, so a fresh install can
+run without configuring a vault.
+
+At startup Kuro initializes the selected vault and its one effective
+`chat.user_id`; if the setting is omitted, the existing `default_user` fallback
+is used. Explicitly supplied invalid user IDs fail configuration validation.
+If the selected vault path is absent, blank, relative, or inaccessible, chat
+starts in degraded mode and reports that long-term Markdown memory is
+unavailable without including the configured path in the status. The server
+health response includes `long_term_memory` status.
 
 During each turn the engine retrieves a bounded set of relevant active facts,
 preferences, and experiences from the configured user's Markdown files. Matching

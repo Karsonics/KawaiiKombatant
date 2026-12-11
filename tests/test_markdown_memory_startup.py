@@ -15,6 +15,11 @@ def config(vault_path=None, user_id="default_user"):
     return {"memory": memory, "chat": {"user_id": user_id}}
 
 
+@pytest.fixture(autouse=True)
+def clear_memory_vault_environment(monkeypatch):
+    monkeypatch.delenv("KURO_MEMORY_VAULT_PATH", raising=False)
+
+
 @pytest.mark.parametrize("user_id", ["default_user", "a-1", "U_2"])
 def test_configured_single_user_id_accepts_store_identifier_contract(user_id):
     assert validate_user_id(user_id)
@@ -76,6 +81,93 @@ def test_valid_vault_initializes_only_the_explicit_path(tmp_path):
     assert result.store is not None
     assert (vault / "README.md").is_file()
     assert (vault / "users" / "default_user" / "profile.md").is_file()
+
+
+def test_environment_path_overrides_legacy_and_initializes_only_selected_path(
+    tmp_path, monkeypatch
+):
+    legacy = tmp_path / "legacy-vault"
+    selected = tmp_path / "environment-vault"
+    monkeypatch.setenv("KURO_MEMORY_VAULT_PATH", str(selected))
+
+    result = initialize_markdown_memory(config(legacy))
+
+    assert result.available
+    assert result.store is not None
+    assert result.store.vault_path == selected
+    assert (selected / "README.md").is_file()
+    assert not legacy.exists()
+
+
+@pytest.mark.parametrize("environment_value", [None, "", "   "])
+def test_missing_or_blank_environment_path_uses_legacy_configuration(
+    tmp_path, monkeypatch, environment_value
+):
+    legacy = tmp_path / "legacy-vault"
+    if environment_value is None:
+        monkeypatch.delenv("KURO_MEMORY_VAULT_PATH", raising=False)
+    else:
+        monkeypatch.setenv("KURO_MEMORY_VAULT_PATH", environment_value)
+
+    result = initialize_markdown_memory(config(legacy))
+
+    assert result.available
+    assert result.store is not None
+    assert result.store.vault_path == legacy
+    assert (legacy / "README.md").is_file()
+
+
+def test_missing_environment_and_legacy_paths_leave_memory_unavailable(
+    monkeypatch,
+):
+    monkeypatch.delenv("KURO_MEMORY_VAULT_PATH", raising=False)
+
+    class ForbiddenFactory:
+        def __init__(self, _path):
+            pytest.fail("missing configuration must not construct a store")
+
+    result = initialize_markdown_memory(config(), store_factory=ForbiddenFactory)
+
+    assert result.store is None
+    assert not result.available
+    assert result.status == "unavailable: vault path is not configured"
+
+
+def test_relative_environment_path_is_rejected_without_fallback(
+    tmp_path, monkeypatch
+):
+    legacy = tmp_path / "legacy-vault"
+    monkeypatch.setenv("KURO_MEMORY_VAULT_PATH", "relative/private-vault")
+
+    class ForbiddenFactory:
+        def __init__(self, _path):
+            pytest.fail("relative environment path must not construct a store")
+
+    result = initialize_markdown_memory(
+        config(legacy), store_factory=ForbiddenFactory
+    )
+
+    assert result.store is None
+    assert not result.available
+    assert result.status == "unavailable: vault path must be absolute"
+    assert not legacy.exists()
+
+
+def test_invalid_nonblank_environment_path_does_not_fall_back_or_disclose_path(
+    tmp_path, monkeypatch
+):
+    legacy = tmp_path / "legacy-vault"
+    blocked = tmp_path / "file-not-directory"
+    blocked.write_text("synthetic", encoding="utf-8")
+    monkeypatch.setenv("KURO_MEMORY_VAULT_PATH", str(blocked))
+
+    result = initialize_markdown_memory(config(legacy))
+
+    assert result.store is None
+    assert not result.available
+    assert str(blocked) not in result.status
+    assert str(legacy) not in result.status
+    assert not legacy.exists()
 
 
 def test_unavailable_vault_degrades_without_exposing_path(tmp_path):
