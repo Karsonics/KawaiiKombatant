@@ -24,6 +24,14 @@ The code has some interfaces and adapters, but orchestration and several subsyst
 - ASR settings are in `configs/asr_config.yaml`; VTube Studio settings are in `configs/vtube_config.yaml`. TTS provider routing is configured in `bot_config.yaml`; GPT-SoVITS details and voice references are in `sovits_config.yaml`.
 - WebSocket and CLI behavior, message formats, and configuration are observable contracts. Inspect callers and tests before changing them.
 
+## Character profile foundation — Milestone 8.1
+
+- `server/character_profiles.py` provides strict, service-free parsing and validation for version-1 global profile selectors and profile documents. It is not called by `KuroEngine`; it does not change prompt assembly or runtime behavior.
+- The global selector can choose a profile by validated ID from a YAML profile directory relative to the selector file. IDs, document versions, fields, types, sizes, numeric bounds, duplicate YAML keys, and canonical path containment are checked. Only safe YAML data is accepted; files cannot import code or provide arbitrary paths.
+- Profiles hold authored identity/personality data and bounded prompt instructions as inert configuration. Identity has a separate optional `background` string and discrete `facts` list. Emotion persistence is only a validated policy declaration in this milestone; emotion is not loaded, assessed, stored, or changed by the profile module.
+- `configs/presets/neutral_example.yaml` is structural only and contains no authored persona. `configs/character_config_v1.example.yaml` demonstrates the versioned selector. Neither the example nor the loader activates profiles in the application runtime. The existing legacy `configs/character_config.yaml` remains unchanged; a document without `schema_version` selects the legacy/no-profile branch.
+- Profile loading is a foundation for later runtime integration, not evidence that profiles currently affect Kuro. Milestone 8.2/8.3 remain separately reviewed work.
+
 ## Conversation context and summaries
 
 - Working conversation context is the recent transcript slice loaded for the current session. MySQL remains the transcript source of truth.
