@@ -1,0 +1,24 @@
+# Structural example only. It does not define a character persona.
+schema_version: 1
+id: neutral_example
+profile_version: 1
+display_name: Neutral example
+identity:
+  name: ""
+  role: ""
+  background: ""
+  facts: []
+  boundaries: []
+personality:
+  summary: ""
+  traits: []
+  values: []
+  behavioral_tendencies: []
+  communication_style: ""
+  preferences: []
+  likes: []
+  dislikes: []
+  boundaries: []
+  custom_instructions: []
+prompt:
+  instructions: ""
