@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import re
 from dataclasses import dataclass
 from pathlib import Path
@@ -13,6 +14,7 @@ from server.process.storage.markdown_memory import (
 )
 
 _USER_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$")
+_VAULT_PATH_ENV = "KURO_MEMORY_VAULT_PATH"
 
 
 @dataclass(frozen=True)
@@ -37,10 +39,16 @@ def initialize_markdown_memory(
     memory_config = config.get("memory")
     if isinstance(memory_config, dict) and memory_config.get("enabled") is False:
         return MarkdownMemoryStartup(None, False, "disabled")
-    vault_path = (
+    configured_path = (
         memory_config.get("vault_path")
         if isinstance(memory_config, dict)
         else None
+    )
+    environment_path = os.environ.get(_VAULT_PATH_ENV)
+    vault_path = (
+        environment_path
+        if isinstance(environment_path, str) and environment_path.strip()
+        else configured_path
     )
     if not isinstance(vault_path, str) or not vault_path.strip():
         return MarkdownMemoryStartup(
@@ -71,7 +79,7 @@ def initialize_markdown_memory(
         store = store_factory(path)
         store.initialize_vault()
         store.initialize_user(user_id)
-    except (OSError, InvalidMemoryError, VaultError, ValueError):
+    except (OSError, InvalidMemoryError, VaultError, ValueError, RuntimeError):
         return MarkdownMemoryStartup(
             None, False, "unavailable: configured vault cannot be initialized"
         )
